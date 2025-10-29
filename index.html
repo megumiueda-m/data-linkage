@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>顧客登録フォーム</title>
+  <style>
+    body { font-family: sans-serif; margin: 50px; background-color: #f9f9f9; }
+    h1 { color: #333; }
+    form { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); width: 320px; }
+    label { display: block; margin-top: 10px; font-weight: bold; }
+    input { padding: 5px; width: 100%; box-sizing: border-box; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px; }
+    button { margin-top: 20px; padding: 8px 15px; border: none; border-radius: 4px; background-color: #4CAF50; color: white; cursor: pointer; }
+    button:hover { background-color: #45a049; }
+    #result, #apiStatus { margin-top: 30px; }
+    .customer { padding: 5px 0; border-bottom: 1px solid #ddd; }
+    pre { background: #eee; padding: 10px; border-radius: 4px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+
+<h1>顧客登録フォーム</h1>
+
+<form id="customerForm">
+  <label>名前: <input type="text" id="name" required></label>
+  <label>メール: <input type="email" id="email" required></label>
+  <label>電話番号: <input type="text" id="phone" required></label>
+  <button type="submit">登録</button>
+</form>
+
+<div id="apiStatus"></div>
+<div id="result"></div>
+
+<script>
+  // 顧客一覧を表示
+  function displayCustomers() {
+    const customers = JSON.parse(localStorage.getItem("customers") || "[]");
+    const resultDiv = document.getElementById("result");
+    if(customers.length === 0){
+      resultDiv.innerHTML = "<p>登録された顧客はまだいません。</p>";
+      return;
+    }
+    resultDiv.innerHTML = "<h3>顧客一覧（PC内に保存）</h3>";
+    customers.forEach((c, i) => {
+      resultDiv.innerHTML += `<div class="customer">${i+1}. ${c.name} / ${c.email} / ${c.phone}</div>`;
+    });
+  }
+
+  // フォーム送信処理
+  document.getElementById("customerForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const name = document.getElementById("name").value;
+    const email = document.getElementById("email").value;
+    const phone = document.getElementById("phone").value;
+    const apiDiv = document.getElementById("apiStatus");
+
+    // 送信中を表示
+    apiDiv.innerHTML = "<p>API送信中…</p>";
+
+    // JSONPlaceholderへ送信（モックAPI）
+    fetch("https://jsonplaceholder.typicode.com/posts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, email, phone })
+    })
+    .then(res => res.json())
+    .then(data => {
+      // 送信成功を表示
+      apiDiv.innerHTML = `<p style="color:green">API送信成功！返ってきたデータ:</p>
+                          <pre>${JSON.stringify(data, null, 2)}</pre>`;
+
+      // localStorageに保存して擬似反映
+      const customers = JSON.parse(localStorage.getItem("customers") || "[]");
+      customers.push({ name, email, phone });
+      localStorage.setItem("customers", JSON.stringify(customers));
+
+      // 画面に一覧表示
+      displayCustomers();
+
+      // フォームをリセット
+      document.getElementById("customerForm").reset();
+    })
+    .catch(err => {
+      apiDiv.innerHTML = `<p style="color:red">API送信エラー: ${err}</p>`;
+    });
+  });
+
+  // 初期表示
+  displayCustomers();
+</script>
+
+</body>
+</html>
